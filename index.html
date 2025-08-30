@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GenAI Tutor + Tamil→English S2ST</title>
+  <meta name="description" content="Final‑year project: Generative AI tutor with personalized Q&A and Tamil→English speech‑to‑speech translation (same‑voice cloning placeholder)." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0b1020; --card:#121833; --muted:#6b7aa6; --text:#eaf0ff; --accent:#7c9cf5; --accent2:#79f2c0; --danger:#ff7b9c;
+      --ring: 0 0 0 3px rgba(124,156,245,.35);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;background:radial-gradient(1200px 600px at 20% -10%,#1a245a22,transparent),radial-gradient(800px 400px at 120% 10%,#0ea5e922,transparent),var(--bg);color:var(--text)}
+    a{color:var(--accent)}
+    .container{max-width:1100px;margin:0 auto;padding:24px}
+    header{display:flex;gap:16px;align-items:center;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,var(--accent),#9b8df5)}
+    .logo svg{filter:drop-shadow(0 4px 12px rgba(124,156,245,.45))}
+    .badge{font-size:12px;color:#b9c4ff;background:#1b2250;border:1px solid #2d3777;padding:4px 8px;border-radius:999px}
+    nav{display:flex;gap:8px;flex-wrap:wrap}
+    nav a{font-size:14px;padding:8px 12px;border-radius:10px;color:#cfe2ff;border:1px solid #27306a;background:#131a3b}
+    nav a:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(124,156,245,.15)}
+
+    .grid{display:grid;grid-template-columns:1.2fr .8fr;gap:18px;margin-top:18px}
+    @media (max-width: 900px){.grid{grid-template-columns:1fr}}
+
+    .card{background:linear-gradient(180deg, #141b3d, #0f1532);border:1px solid #23306a;border-radius:18px;padding:18px;box-shadow:0 10px 40px #00000033}
+    .card h2{margin:0 0 8px;font-size:20px}
+    .card p.sub{margin:0 0 14px;font-size:13px;color:var(--muted)}
+
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    label{font-size:13px;color:#b3c2ff}
+    input[type="text"], textarea, select{
+      width:100%;color:#eaf0ff;background:#0e1430;border:1px solid #24306b;border-radius:12px;padding:10px 12px;font:inherit;outline:none
+    }
+    textarea{min-height:120px;resize:vertical}
+
+    .btn{
+      --bg: linear-gradient(135deg,var(--accent),#9b8df5);
+      display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;border:1px solid #2b3b7c;background:var(--bg);color:#0a0f25;font-weight:700;cursor:pointer
+    }
+    .btn.secondary{--bg:linear-gradient(135deg,#1a2049,#0f1532);color:#d7e3ff}
+    .btn:focus{box-shadow:var(--ring)}
+    .btn.danger{--bg:linear-gradient(135deg,#ffb3c3,var(--danger))}
+    .ghost{background:#0e1430;border:1px dashed #2b3b7c;color:#a1b2ff}
+
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+    .kpi .metric{background:#0e1535;border:1px solid #25306c;padding:12px;border-radius:14px}
+    .metric .v{font-size:20px;font-weight:800}
+    .metric .k{font-size:12px;color:#9fb1ff}
+
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;color:#b7c9ff}
+    .pill{padding:2px 8px;border-radius:999px;border:1px solid #2b3b7c;background:#0f173a;font-size:12px;color:#a7b8ff}
+    .hint{font-size:12px;color:#8fa2ff}
+    .divider{height:1px;background:#222d63;margin:12px 0}
+
+    .list{display:grid;gap:10px}
+    .list .item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:12px;background:#0e1430;border:1px solid #263272}
+    audio{width:100%}
+    .audio-row{display:flex;gap:10px;align-items:center}
+
+    footer{margin:20px 0;color:#9fb1ff;font-size:12px}
+    .sr-only{position:absolute;left:-10000px;height:1px;width:1px;overflow:hidden}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 3l7.794 4.5v9L12 21l-7.794-4.5v-9L12 3z" stroke="white" stroke-width="1.3"/>
+            <circle cx="12" cy="12" r="3.5" fill="white" />
+          </svg>
+        </div>
+        <div>
+          <div style="font-weight:800;letter-spacing:.3px">GenEd Tutor · S2ST</div>
+          <div class="badge">B.Tech (AI & DS) Major Project</div>
+        </div>
+      </div>
+      <nav>
+        <a href="#tutor">Tutor</a>
+        <a href="#s2st">Tamil→English S2ST</a>
+        <a href="#logs">Logs</a>
+        <a href="#about">About</a>
+      </nav>
+    </header>
+
+    <div class="grid">
+      <!-- Left: GenAI Tutor Panel -->
+      <section id="tutor" class="card" aria-labelledby="tutor-h">
+        <h2 id="tutor-h">🎓 Generative AI Tutor</h2>
+        <p class="sub">Personalized questions & step-by-step explanations. Bring your syllabus or paste text.</p>
+
+        <div class="row">
+          <div style="flex:1">
+            <label for="context">Learning Context / Notes</label>
+            <textarea id="context" placeholder="Paste textbook notes, syllabus, or concepts here..."></textarea>
+            <div class="hint">Tip: Larger context ⇒ more specific questions & rationale.</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div style="flex:2">
+            <label for="goal">What to practice?</label>
+            <input id="goal" type="text" placeholder="e.g., Decision Trees overfitting, SQL joins, CNN basics" />
+          </div>
+          <div style="flex:1">
+            <label for="level">Difficulty</label>
+            <select id="level">
+              <option>Beginner</option>
+              <option>Intermediate</option>
+              <option>Advanced</option>
+            </select>
+          </div>
+          <div style="flex:1">
+            <label for="bloom">Bloom Target</label>
+            <select id="bloom">
+              <option>Remember</option>
+              <option>Understand</option>
+              <option>Apply</option>
+              <option>Analyze</option>
+              <option>Evaluate</option>
+              <option>Create</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <button class="btn" id="btn-generate">
+            <span>⚡ Generate Questions</span>
+          </button>
+          <button class="btn secondary" id="btn-explain">🧠 Explain Answers</button>
+          <button class="btn ghost" id="btn-export">⬇️ Export JSON</button>
+          <button class="btn danger" id="btn-clear">🗑️ Clear</button>
+          <span class="pill" id="tutor-status">idle</span>
+        </div>
+
+        <div class="kpi">
+          <div class="metric"><div class="v" id="kpi-q">0</div><div class="k">Questions</div></div>
+          <div class="metric"><div class="v" id="kpi-ex">0</div><div class="k">Explained</div></div>
+          <div class="metric"><div class="v" id="kpi-lvl">—</div><div class="k">Level</div></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <ol id="qa-list" class="list" aria-live="polite"></ol>
+      </section>
+
+      <!-- Right: Speech-to-Speech Translation Panel -->
+      <aside id="s2st" class="card" aria-labelledby="s2st-h">
+        <h2 id="s2st-h">🎤 Tamil → English S2ST (Same‑Voice)</h2>
+        <p class="sub">Prototype pipeline: record Tamil → ASR → translate → TTS with cloned voice. (Voice cloning happens server‑side.)</p>
+
+        <div class="audio-row">
+          <button class="btn" id="rec-toggle">● Start Recording</button>
+          <button class="btn secondary" id="rec-play" disabled>▶︎ Play</button>
+          <button class="btn ghost" id="rec-reset" disabled>↺ Reset</button>
+          <span class="pill" id="rec-status">mic idle</span>
+        </div>
+
+        <div style="margin-top:10px">
+          <label for="speaker">Speaker Name (for cloning profile)</label>
+          <input id="speaker" type="text" placeholder="e.g., sowndarya" />
+        </div>
+
+        <div class="toolbar">
+          <button class="btn" id="btn-process" disabled>⚙️ Process S2ST</button>
+          <button class="btn ghost" id="btn-download" disabled>⬇️ Download WAV</button>
+        </div>
+
+        <div style="margin-top:12px">
+          <label>Original (Tamil) transcript</label>
+          <textarea id="asr" placeholder="Tamil transcript will appear here" readonly></textarea>
+        </div>
+        <div style="margin-top:8px">
+          <label>Translated (English) text</label>
+          <textarea id="en" placeholder="English translation will appear here" readonly></textarea>
+        </div>
+
+        <div style="margin-top:8px">
+          <label>Cloned‑voice output</label>
+          <audio id="tts" controls></audio>
+        </div>
+      </aside>
+    </div>
+
+    <section id="logs" class="card" aria-labelledby="logs-h" style="margin-top:18px">
+      <h2 id="logs-h">📜 Activity Log</h2>
+      <div id="log" class="mono" style="white-space:pre-wrap"></div>
+    </section>
+
+    <section id="about" class="card" style="margin-top:18px">
+      <h2>ℹ️ About & Architecture</h2>
+      <p class="sub">This is a frontend‑only demo. Wire it to your backend with the endpoints below.</p>
+      <ul>
+        <li><strong>POST</strong> <span class="mono">/api/tutor/generate</span> → body: <span class="mono">{ context, goal, level, bloom }</span> → returns: <span class="mono">[{id, question, options?, answerKey?}]</span></li>
+        <li><strong>POST</strong> <span class="mono">/api/tutor/explain</span> → body: <span class="mono">{ items:[{id, question, userAnswer?}] }</span> → returns: <span class="mono">[{id, explanation}]</span></li>
+        <li><strong>POST</strong> <span class="mono">/api/s2st/process</span> → <em>multipart/form-data</em> with fields: <span class="mono">audio</span> (wav/webm), <span class="mono">speaker</span> → returns: <span class="mono">{ asr_ta, en_text, tts_url }</span></li>
+      </ul>
+      <p class="hint">Backend idea: Whisper (ASR) → NMT (e.g., IndicTrans2) → TTS (e.g., GlowTTS/YourTTS) with speaker embedding from reference audio. Use vector DB for tutor memory & RAG.</p>
+    </section>
+
+    <footer>
+      <div>© 2025 GenEd Tutor · MIT License. Made for B.Tech (AI & DS) final‑year project.</div>
+    </footer>
+  </div>
+
+  <script>
+    // ===== Utilities =====
+    const $ = (q)=>document.querySelector(q);
+    const log = (m)=>{ const el = $('#log'); const t = new Date().toLocaleTimeString(); el.textContent += `[${t}] ${m}\n`; el.scrollTop = el.scrollHeight; };
+    const sleep = (ms)=>new Promise(r=>setTimeout(r,ms));
+
+    // ===== Tutor State =====
+    const state = { items: [], explained: 0 };
+
+    function renderItems(){
+      const list = $('#qa-list');
+      list.innerHTML = '';
+      state.items.forEach((it, idx)=>{
+        const li = document.createElement('li');
+        li.className = 'item';
+        const left = document.createElement('div');
+        left.style.maxWidth = '75%';
+        left.innerHTML = `<div style="font-weight:600">Q${idx+1}. ${it.question}</div>` + (it.options? `<div style="margin-top:6px">${it.options.map((o,i)=>`<label class='pill' style='margin-right:6px'><input type='radio' name='q${it.id}' value='${i}'/> ${o}</label>`).join('')}</div>`: '');
+        const right = document.createElement('div');
+        right.style.display='grid'; right.style.gap='6px'; right.style.justifyItems='end';
+        const a = document.createElement('button'); a.className='btn secondary'; a.textContent='Check';
+        const s = document.createElement('span'); s.className='pill'; s.textContent= it.status || 'pending';
+        const e = document.createElement('div'); e.className='hint'; e.textContent = it.explanation || '';
+        a.addEventListener('click',()=>{
+          if(it.answerKey!=null){
+            const sel = document.querySelector(`input[name='q${it.id}']:checked`);
+            if(!sel){ s.textContent='no answer'; return; }
+            const ok = Number(sel.value)===Number(it.answerKey); s.textContent = ok? '✅ correct':'❌ wrong';
+          } else {
+            s.textContent = 'submitted';
+          }
+        });
+        right.appendChild(a); right.appendChild(s); right.appendChild(e);
+        li.appendChild(left); li.appendChild(right); list.appendChild(li);
+      });
+      $('#kpi-q').textContent = state.items.length;
+      $('#kpi-ex').textContent = state.explained;
+    }
+
+    function setTutorStatus(t){ $('#tutor-status').textContent = t; }
+
+    // ===== Mock: Local generation when backend not wired =====
+    function localGenerate(){
+      const g = $('#goal').value.trim()||'Machine Learning Basics';
+      const lvl = $('#level').value; $('#kpi-lvl').textContent=lvl;
+      const seeds = [
+        {q:`Define overfitting and list two mitigation strategies for ${g}.`, a:'High variance; use regularization, cross-validation.'},
+        {q:`Give a real-world example where ${g} is useful and why.`, a:'E.g., credit scoring to assess default risk.'},
+        {q:`Compare ${g} with a related concept.`, a:'Decision Trees vs Random Forests.'},
+        {q:`Compute precision/recall from a confusion matrix (small numbers).`, a:'Precision = TP/(TP+FP), Recall = TP/(TP+FN).'},
+        {q:`Explain bias–variance trade-off in context of ${g}.`, a:'Bias: underfit; variance: overfit; trade-off via model capacity.'}
+      ];
+      return seeds.slice(0,3 + Math.floor(Math.random()*3)).map((s,i)=>({
+        id: Date.now()+i,
+        question: s.q,
+        options: ['Option A','Option B','Option C','Option D'],
+        answerKey: Math.floor(Math.random()*4)
+      }));
+    }
+
+    async function callTutorGenerate(){
+      setTutorStatus('generating…');
+      log('Tutor: generating questions');
+      const body = { context: $('#context').value, goal: $('#goal').value, level: $('#level').value, bloom: $('#bloom').value };
+      try{
+        // === Replace with your backend ===
+        // const res = await fetch('/api/tutor/generate',{method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+        // const data = await res.json();
+        // state.items = data;
+        await sleep(600);
+        state.items = localGenerate();
+        renderItems();
+        setTutorStatus('ready');
+      }catch(err){ setTutorStatus('error'); log('Tutor error: '+err.message); }
+    }
+
+    async function callTutorExplain(){
+      setTutorStatus('explaining…');
+      log('Tutor: explaining answers');
+      try{
+        const items = state.items.map(it=>({id:it.id, question: it.question}));
+        // === Replace with your backend ===
+        // const res = await fetch('/api/tutor/explain',{method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({items})});
+        // const data = await res.json();
+        // for(const r of data){ const it = state.items.find(x=>x.id===r.id); if(it){ it.explanation = r.explanation; } }
+        await sleep(600);
+        state.items.forEach((it,idx)=> it.explanation = `Step-by-step reasoning for Q${idx+1}… (placeholder)`);
+        state.explained = state.items.length;
+        renderItems();
+        setTutorStatus('ready');
+      }catch(err){ setTutorStatus('error'); log('Tutor error: '+err.message); }
+    }
+
+    $('#btn-generate').addEventListener('click', callTutorGenerate);
+    $('#btn-explain').addEventListener('click', callTutorExplain);
+    $('#btn-clear').addEventListener('click', ()=>{ state.items=[]; state.explained=0; renderItems(); setTutorStatus('idle'); });
+    $('#btn-export').addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(state.items,null,2)],{type:'application/json'});
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='genai_tutor_items.json'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    // ===== S2ST Recorder =====
+    let mediaStream, mediaRecorder, chunks=[]; let audioBlob=null; let audioUrl=null; let audioEl=null;
+
+    async function startRec(){
+      mediaStream = await navigator.mediaDevices.getUserMedia({audio:true});
+      mediaRecorder = new MediaRecorder(mediaStream);
+      chunks=[]; mediaRecorder.ondataavailable = e=>chunks.push(e.data);
+      mediaRecorder.onstop = ()=>{ audioBlob = new Blob(chunks, {type: 'audio/webm'}); audioUrl = URL.createObjectURL(audioBlob); $('#rec-play').disabled=false; $('#btn-process').disabled=false; $('#btn-download').disabled=false; }; 
+      mediaRecorder.start();
+      $('#rec-toggle').textContent='■ Stop Recording'; $('#rec-status').textContent='recording…';
+    }
+    function stopRec(){ mediaRecorder.stop(); mediaStream.getTracks().forEach(t=>t.stop()); $('#rec-toggle').textContent='● Start Recording'; $('#rec-status').textContent='mic idle'; }
+
+    $('#rec-toggle').addEventListener('click', ()=>{ if(!mediaRecorder || mediaRecorder.state==='inactive') startRec().catch(e=>log('Mic error: '+e.message)); else stopRec(); });
+    $('#rec-play').addEventListener('click', ()=>{ if(!audioUrl) return; if(!audioEl){ audioEl = new Audio(audioUrl); } audioEl.play(); });
+    $('#rec-reset').addEventListener('click', ()=>{ audioBlob=null; audioUrl=null; audioEl=null; $('#rec-play').disabled=true; $('#btn-process').disabled=true; $('#btn-download').disabled=true; $('#rec-status').textContent='mic idle'; });
+
+    $('#btn-download').addEventListener('click', ()=>{ if(!audioBlob) return; const a = document.createElement('a'); a.href=audioUrl; a.download='input_tamil.webm'; a.click(); });
+
+    $('#btn-process').addEventListener('click', async ()=>{
+      if(!audioBlob) return;
+      $('#rec-status').textContent='uploading…';
+      log('S2ST: uploading audio to backend');
+      try{
+        const fd = new FormData(); fd.append('audio', audioBlob, 'input.webm'); fd.append('speaker', $('#speaker').value||'default');
+        // === Replace with your backend ===
+        // const res = await fetch('/api/s2st/process',{ method:'POST', body: fd });
+        // const { asr_ta, en_text, tts_url } = await res.json();
+        await sleep(1000);
+        const asr_ta = 'நான் கணினி அறிவியல் படிக்கிறேன்.';
+        const en_text = 'I am studying computer science.';
+        const tts_url = '';
+        $('#asr').value = asr_ta; $('#en').value = en_text;
+        if(tts_url){ $('#tts').src = tts_url; } else {
+          // fallback: generate a simple TTS via SpeechSynthesis (non‑cloned, for demo only)
+          const utter = new SpeechSynthesisUtterance(en_text); speechSynthesis.speak(utter);
+          log('TTS: using browser speechSynthesis as fallback (no cloning).');
+        }
+        $('#rec-status').textContent='done';
+      } catch(err){ $('#rec-status').textContent='error'; log('S2ST error: '+err.message); }
+    });
+
+    // Accessibility: keyboard shortcuts
+    window.addEventListener('keydown', (e)=>{
+      if(e.key==='g' && (e.ctrlKey||e.metaKey)){ e.preventDefault(); $('#btn-generate').click(); }
+      if(e.key==='e' && (e.ctrlKey||e.metaKey)){ e.preventDefault(); $('#btn-explain').click(); }
+      if(e.key==='r' && (e.ctrlKey||e.metaKey)){ e.preventDefault(); $('#rec-toggle').click(); }
+    });
+  </script>
+</body>
+</html>
+
+<!--
+README (for GitHub)
+===================
+GenAI Tutor + Tamil→English S2ST (Same‑Voice)
+------------------------------------------------
+A B.Tech (AI & DS) final‑year project showcasing:
+1) Generative AI Tutor that creates personalized questions & explanations.
+2) Speech‑to‑Speech Translation: Tamil speech → English speech in the same voice (backend‑driven voice cloning).
+
+🧩 Tech Stack (suggested)
+- Frontend: Vanilla HTML/CSS/JS (this file). Optional: convert to React/Vue later.
+- Backend: Python FastAPI.
+- Tutor: RAG + LLM (e.g., Llama‑3.1, Mistral, or GPT‑4 class). Use embeddings + vector DB (FAISS).
+- ASR: Whisper (large‑v3‑turbo) or faster‑whisper.
+- NMT: IndicTrans2 (Tamil→English) or an LLM translation prompt with guardrails.
+- Voice cloning TTS: YourTTS/XTTS‑v2, or commercial APIs that accept speaker reference.
+
+API Contracts
+- POST /api/tutor/generate { context, goal, level, bloom } → [ {id, question, options?, answerKey?} ]
+- POST /api/tutor/explain { items:[{id, question, userAnswer?}] } → [ {id, explanation} ]
+- POST /api/s2st/process multipart(audio, speaker) → { asr_ta, en_text, tts_url }
+
+Local Dev
+- Open index.html in a modern browser (requires mic permission).
+- Without backend, the tutor uses a local mock and S2ST uses browser TTS fallback.
+
+GitHub Instructions
+- Create repo → add this file as index.html → commit & push.
+- Enable GitHub Pages: Settings → Pages → Deploy from branch → main / root.
+- Share the Pages URL in your report.
+
+License
+- MIT. Credit not required but appreciated.
+
+-->
